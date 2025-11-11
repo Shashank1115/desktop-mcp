@@ -1,0 +1,31 @@
+Optimization Techniques: these are some way how we can optimize our code further and in order to make optimized version i have also provided code in my zip file 
+
+1}2-Row DP (Space Optimization)
+
+Only store previous and current row instead of full matrix.
+
+Reduces space from O(n×m) to O(min(n, m)).
+
+Implemented in Task4_OptimizedLevenshtein.cpp.
+
+2}Early Exit (Cutoff Threshold)
+
+Stop calculation if distance already exceeds a set limit (e.g., >3).
+
+Useful in spell-checkers.
+
+3}Trie + DP for Spell-Checking
+
+Use Trie to avoid comparing full dictionary.
+
+Combine with DP to save redundant calculations.
+
+4}Parallel Processing
+
+Run distance checks on multiple words using threads.
+
+Improves performance in large dictionaries.
+
+5}Memoization 
+
+Store intermediate results to avoid re-computation.

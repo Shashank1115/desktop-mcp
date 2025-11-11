@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desktop Agent</title>
+    <style>
+        body { font-family: sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 20px; display: flex; flex-direction: column; height: 95vh; }
+        #chat-log { flex-grow: 1; overflow-y: auto; border: 1px solid #444; padding: 10px; background-color: #1e1e1e; border-radius: 8px; margin-bottom: 10px; }
+        .message { margin-bottom: 15px; }
+        .user-message { text-align: right; color: #bb86fc; }
+        .agent-message { text-align: left; white-space: pre-wrap; }
+        #input-container { display: flex; }
+        #prompt-input { flex-grow: 1; padding: 10px; border: 1px solid #444; background-color: #333; color: #e0e0e0; border-radius: 5px; }
+        #send-button { padding: 10px 15px; margin-left: 10px; background-color: #03dac6; color: #121212; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="chat-log"></div>
+    <div id="input-container">
+        <input type="text" id="prompt-input" placeholder="Enter your command...">
+        <button id="send-button">Send</button>
+    </div>
+
+    <script>
+        const chatLog = document.getElementById('chat-log');
+        const promptInput = document.getElementById('prompt-input');
+        const sendButton = document.getElementById('send-button');
+        let conversationHistory = [];
+
+        function addMessage(message, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (sender === 'user' ? 'user-message' : 'agent-message');
+            messageDiv.innerText = message;
+            chatLog.appendChild(messageDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        async function sendCommand() {
+            const command = promptInput.value;
+            if (!command) return;
+
+            addMessage(`You: ${command}`, 'user');
+            conversationHistory.push({ role: 'user', content: command });
+            promptInput.value = '';
+
+            try {
+                const response = await fetch('/api/execute-command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command: command, history: conversationHistory.slice(0, -1) })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const agentResult = data.result || 'No result from agent.';
+                addMessage(`Agent: ${agentResult}`, 'agent');
+                conversationHistory.push({ role: 'assistant', content: JSON.stringify(data.plan || {}) });
+
+            } catch (error) {
+                addMessage(`Agent: Error - ${error.message}`, 'agent');
+            }
+        }
+
+        sendButton.addEventListener('click', sendCommand);
+        promptInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                sendCommand();
+            }
+        });
+
+        addMessage("Agent: Hello! I'm ready to control your desktop.", 'agent');
+        conversationHistory.push({ role: 'assistant', content: "Hello! I'm ready to control your desktop." });
+
+    </script>
+</body>
+</html>
